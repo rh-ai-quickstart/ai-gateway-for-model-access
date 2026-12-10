@@ -74,6 +74,7 @@ Total for the default install: 225m CPU requested (1,750m of limits) and 416Mi m
 **Model (only if you point the gateway at one):**
 
 - CPU, memory, and accelerator requirements are those of the endpoint you approve, not of this quickstart. An external hosted endpoint needs none of the three on your cluster.
+- The gateway does not care what serves the model. An Intel accelerator, an NVIDIA or AMD GPU, a CPU-only server, or a hosted endpoint all look the same to it: an HTTP endpoint that answers on `/v1`. Verified so far against an Intel accelerator and against a CPU-only model server; the other backends take the same path but have not been exercised.
 
 ### Minimum software requirements
 

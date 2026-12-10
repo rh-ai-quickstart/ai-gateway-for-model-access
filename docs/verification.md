@@ -64,6 +64,7 @@ The backend is vLLM 0.24.0 (RHAI) serving `gaudi-qwen3-14b` on an Intel accelera
 
 - The release reached `STATUS: deployed` with the gateway and learner UI Ready; the mock backend and the gateway Route were absent, as designed.
 - `make verify-deploy` passed: `SUCCESS: applications reach gaudi-qwen3-14b through the gateway`, with a real completion in the response body.
+- **Inference ran on the accelerator, not on CPU.** The predictor held one accelerator resource for the whole run, and its vLLM log shows `Platform plugin hpu is activated` and `Pin memory is not supported on HPU`. The completion therefore came from the accelerator-backed server, reached through the gateway.
 - A port-forwarded request carrying `Authorization: Bearer definitely-not-the-key` returned HTTP 200 with the model's answer, and the upstream key did not appear in the gateway logs.
 - **Credential replacement was proven directly.** A header-echo backend was put behind the gateway, and a caller sending `Bearer caller-supplied-wrong-secret` produced a backend that received `Bearer validation-only` — the gateway's secret, not the caller's.
 - The learner UI Route served HTTP 200 over HTTPS and redirected HTTP with 302; a request from the UI pod itself returned `gaudi-qwen3-14b` through the gateway.
@@ -88,7 +89,14 @@ The backend is vLLM 0.24.0 (RHAI) serving `qwen25-3b-cpu`, whose predictor reque
 - The release rendered the same 12 objects as the first, with the same configuration, differing only in the endpoint, the model name, and the generated names.
 - `make undeploy` and `oc delete project ai-gateway-cpu` removed every object the release created.
 
-So the verified surface is one chart, one contract, and two backends that share no hardware: an Intel accelerator and a 32-CPU InferenceService on the same cluster. What is *not* verified is a matrix across model servers or a live third-party hosted endpoint.
+So the verified surface is one chart, one contract, and two backends that share no hardware.
+
+| Backend exercised | Serving stack | Hardware it used | Result |
+|---|---|---|---|
+| `gaudi-qwen3-14b` | vLLM 0.24.0 (RHAI) behind KServe | one Intel accelerator | `make verify-deploy` SUCCESS |
+| `qwen25-3b-cpu` | vLLM 0.24.0 (RHAI) behind KServe | 32 CPUs, no accelerator | `make verify-deploy` SUCCESS |
+
+**Not exercised: an NVIDIA GPU, an AMD GPU, or a hosted third-party endpoint.** The gateway forwards HTTP to an OpenAI-compatible `/v1` path and has no accelerator-specific code, so none of those takes a different path through this chart — but "no different code path" is an argument, not a measurement, and this record does not claim otherwise.
 
 ### Defects this run found, and the fixes
 
@@ -114,5 +122,5 @@ Two defects found on a different cluster that day are already fixed in the confi
 
 - **AMD64 only.** Praxis publishes `linux/amd64` images for releases `0.3.0` through `0.6.0`. There is no ARM image.
 - **No public gateway Route with a real endpoint.** The bundled mock's credential has no external value. A Route in front of a real credential needs a downstream authentication and authorization boundary, which this quickstart does not deploy; Praxis upstream assigns client authentication to the deployment.
-- **Two live-model runs are recorded, on one cluster.** They prove the real-endpoint path against vLLM on an Intel accelerator (`gaudi-qwen3-14b`) and on CPU only (`qwen25-3b-cpu`), both on `rhgaudi3s2`. That is evidence the gateway is device-agnostic, not a matrix across model servers: both backends are vLLM behind KServe, and no hosted third-party endpoint has been exercised. The deterministic default path remains the bundled mock, which exercises the same gateway configuration and request contract.
+- **Two live-model runs are recorded, on one cluster, with one serving stack.** They prove the real-endpoint path against vLLM on an Intel accelerator and on CPU only, both behind KServe on `rhgaudi3s2`. NVIDIA, AMD, and hosted endpoints are untested. The deterministic default path remains the bundled mock, which exercises the same gateway configuration and request contract.
 - **Praxis is pre-1.0.** The pin is deliberate; treat upgrades as a reviewed change, not a version bump.

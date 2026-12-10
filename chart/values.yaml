@@ -1,0 +1,70 @@
+# Model that applications call through the gateway.
+model:
+  # -- Model name applications send. Praxis forwards it to the backend unchanged.
+  name: approved-model
+  # -- Approved OpenAI-compatible endpoint, for example https://models.example.com.
+  # Leave empty to deploy the bundled mock backend, which needs no model quota
+  # and no GPU.
+  endpoint: ""
+  # -- Endpoint port. Defaults to 443 for https and 80 for http.
+  port: ""
+  # -- Host header sent upstream. Defaults to the endpoint hostname.
+  host_header: ""
+  # -- Upstream credential. Stored in a Secret, never in the gateway config.
+  api_key: ""
+  # -- Use an existing Secret with an `api-key` key instead of creating one.
+  existing_secret: ""
+
+praxis:
+  # -- Pinned Praxis AI release (AMD64 image digest for 0.3.0).
+  image: ghcr.io/praxis-proxy/ai@sha256:ef1f8e216f3428e15bc5953f5938562658edc9232ebfce5f946f05cddd34a0e6
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  # -- Client networks allowed to call the gateway. The default reflects
+  # OpenShift pod and service networks plus loopback. Change it if your cluster
+  # uses another private range.
+  allowed_client_cidrs:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.1/32
+  # -- Allow the gateway to reach a private RFC1918 endpoint. Forced on when the
+  # mock backend is deployed.
+  allow_private_endpoints: false
+
+mock_backend:
+  # -- UBI Python image that serves the bundled OpenAI-compatible mock.
+  image: registry.access.redhat.com/ubi9/python-312:9.6
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+ui:
+  # -- Deploy the learner UI that shows each request's outcome and trace ID.
+  enabled: true
+  # -- Pinned UI image. Its source and Containerfile are in `src/` if you want
+  # to build and pin your own.
+  image: quay.io/redhat-gpte/praxis-ai-gateway-ui@sha256:e67615e04af243e2f06d7450f2a1b776c4ac07ebd75c1250a7b7f1f36d694e53
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+route:
+  # -- Create edge-TLS OpenShift Routes. The gateway Route is only created for
+  # the mock backend: a public Route in front of a real credential is not safe
+  # without a downstream authentication boundary.
+  enabled: true

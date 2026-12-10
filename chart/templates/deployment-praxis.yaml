@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "agma.fullname" . }}-praxis
+  labels:
+    {{- include "agma.componentLabels" (dict "root" . "component" "gateway") | nindent 4 }}
+spec:
+  replicas: {{ .Values.praxis.replicas }}
+  selector:
+    matchLabels:
+      {{- include "agma.selector" (dict "root" . "component" "gateway") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "agma.componentLabels" (dict "root" . "component" "gateway") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "agma.praxisConfig" . | sha256sum }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: praxis-ai
+          image: {{ .Values.praxis.image }}
+          imagePullPolicy: IfNotPresent
+          args: ["--config", "/etc/praxis/praxis-ai.yaml"]
+          env:
+            - name: MODEL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "agma.secretName" . }}
+                  key: api-key
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            exec:
+              command: ["wget", "-qO-", "http://127.0.0.1:9901/healthy"]
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["wget", "-qO-", "http://127.0.0.1:9901/healthy"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.praxis.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/praxis/praxis-ai.yaml
+              subPath: praxis-ai.yaml
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "agma.fullname" . }}-praxis

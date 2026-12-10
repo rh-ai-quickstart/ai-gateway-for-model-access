@@ -1,0 +1,15 @@
+{{- if .Values.ui.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "agma.fullname" . }}-ui
+  labels:
+    {{- include "agma.componentLabels" (dict "root" . "component" "ui") | nindent 4 }}
+spec:
+  selector:
+    {{- include "agma.selector" (dict "root" . "component" "ui") | nindent 4 }}
+  ports:
+    - name: http
+      port: 7860
+      targetPort: http
+{{- end }}

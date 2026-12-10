@@ -1,0 +1,8 @@
+apiVersion: v2
+name: ai-gateway-for-model-access
+description: Deploy Praxis AI Gateway on Red Hat OpenShift so applications reach approved models through one controlled contract
+type: application
+version: 0.1.0
+appVersion: "0.3.0"
+maintainers:
+  - name: Red Hat

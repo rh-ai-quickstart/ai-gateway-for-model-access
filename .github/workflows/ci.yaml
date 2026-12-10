@@ -1,0 +1,87 @@
+name: Validate quickstart
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  PRAXIS_IMAGE: ghcr.io/praxis-proxy/ai@sha256:ef1f8e216f3428e15bc5953f5938562658edc9232ebfce5f946f05cddd34a0e6
+  HELM_VERSION: v3.17.3
+
+jobs:
+  offline:
+    name: Chart, config, and documentation
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install test dependencies
+        run: pip install -e '.[dev]'
+
+      - name: Lint YAML and render the chart
+        run: make test-lint
+
+      - name: Run the offline suite
+        run: make test
+
+  configuration:
+    name: Pinned Praxis image accepts the rendered configuration
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install PyYAML
+
+      - name: Render the gateway configuration from the chart
+        run: |
+          helm template quickstart ./chart \
+            --show-only templates/configmap-praxis.yaml > /tmp/rendered.yaml
+          python3 tests/runtime/render-config.py /tmp/rendered.yaml /tmp/praxis-ai.yaml
+          chmod 0644 /tmp/praxis-ai.yaml
+
+      - name: Validate the rendered configuration with the pinned image
+        run: |
+          docker run --rm \
+            -e MODEL_API_KEY=validation-only \
+            -v /tmp/praxis-ai.yaml:/etc/praxis/praxis-ai.yaml:ro \
+            "$PRAXIS_IMAGE" \
+            --validate --config /etc/praxis/praxis-ai.yaml
+
+  credential-isolation:
+    name: Gateway replaces the caller credential (AMD64)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install PyYAML
+
+      - name: Run the container-level credential replacement test
+        run: ./tests/runtime/amd64-e2e.sh

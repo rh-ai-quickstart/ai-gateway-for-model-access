@@ -1,0 +1,11 @@
+{{- if include "agma.usesMock" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "agma.fullname" . }}-mock
+  labels:
+    {{- include "agma.componentLabels" (dict "root" . "component" "mock-backend") | nindent 4 }}
+data:
+  mock_server.py: |
+    {{- .Files.Get "files/mock_server.py" | nindent 4 }}
+{{- end }}

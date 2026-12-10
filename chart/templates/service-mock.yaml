@@ -1,0 +1,16 @@
+{{- if include "agma.usesMock" . }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "agma.fullname" . }}-mock
+  labels:
+    {{- include "agma.componentLabels" (dict "root" . "component" "mock-backend") | nindent 4 }}
+spec:
+  selector:
+    {{- include "agma.selector" (dict "root" . "component" "mock-backend") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+{{- end }}

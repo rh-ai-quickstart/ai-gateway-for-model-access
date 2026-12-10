@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="t d">
+  <title id="t">Governed model access architecture</title>
+  <desc id="d">Applications call the Praxis AI Gateway Service. The gateway allows approved client networks, routes /v1/ requests to one backend cluster, and replaces the caller credential with the upstream key from a Secret. With model.endpoint set it connects to an approved model endpoint over TLS; by default it routes to a bundled mock backend.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/>
+    </marker>
+    <style>
+      text { font-family: "Red Hat Text", Helvetica, Arial, sans-serif; fill: #151515; }
+      .mono { font-family: "Red Hat Mono", Menlo, monospace; }
+      .muted { fill: #6A6E73; }
+      .body { fill: #4D4D4D; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="640" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="8" height="92" fill="#EE0000"/>
+  <text x="32" y="44" font-size="22" font-weight="700">Governed model access on OpenShift</text>
+  <text x="32" y="70" font-size="13.5" class="body">Applications call one Service endpoint. The gateway holds the approved endpoint and its credential.</text>
+
+  <!-- Applications -->
+  <rect x="32" y="150" width="216" height="306" rx="4" fill="#FFFFFF" stroke="#C7C7C7"/>
+  <text x="48" y="178" font-size="14" font-weight="700">Applications</text>
+  <g font-size="13">
+    <rect x="48" y="196" width="184" height="40" rx="20" fill="#F0F0F0"/><text x="140" y="221" text-anchor="middle">curl</text>
+    <rect x="48" y="244" width="184" height="40" rx="20" fill="#F0F0F0"/><text x="140" y="269" text-anchor="middle">Python</text>
+    <rect x="48" y="292" width="184" height="40" rx="20" fill="#F0F0F0"/><text x="140" y="317" text-anchor="middle">Java</text>
+    <rect x="48" y="340" width="184" height="40" rx="20" fill="#F0F0F0"/><text x="140" y="365" text-anchor="middle">TypeScript</text>
+    <rect x="48" y="388" width="184" height="40" rx="20" fill="#FFF8F7" stroke="#EE0000" stroke-opacity="0.35"/><text x="140" y="413" text-anchor="middle">Learner UI (browser)</text>
+  </g>
+  <text x="48" y="448" font-size="11" class="muted">no upstream credential configured</text>
+
+  <!-- Client to gateway -->
+  <line x1="248" y1="303" x2="316" y2="303" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <text x="282" y="296" font-size="11" class="body" text-anchor="middle">HTTP 8080</text>
+  <text x="282" y="324" font-size="11" class="body" text-anchor="middle">OpenAI API</text>
+
+  <!-- Gateway -->
+  <rect x="322" y="150" width="424" height="306" rx="4" fill="#FFFFFF" stroke="#151515" stroke-width="1.5"/>
+  <text x="340" y="178" font-size="14" font-weight="700">Praxis AI Gateway</text>
+  <text x="340" y="196" font-size="11.5" class="muted">one replica · pinned image digest</text>
+
+  <g font-size="12.5">
+    <rect x="340" y="208" width="388" height="52" rx="4" fill="#FFF8F7" stroke="#EE0000" stroke-opacity="0.3"/>
+    <text x="354" y="228" font-weight="700">1 · Accept only approved client networks</text>
+    <text x="354" y="246" font-size="11" class="body">ip_acl: 10/8 · 172.16/12 · 192.168/16 · 127.0.0.1</text>
+
+    <rect x="340" y="268" width="388" height="52" rx="4" fill="#FFF8F7" stroke="#EE0000" stroke-opacity="0.3"/>
+    <text x="354" y="288" font-weight="700">2 · Route /v1/ requests to one cluster</text>
+    <text x="354" y="306" font-size="11" class="body">router → load_balancer → model-backend</text>
+
+    <rect x="340" y="328" width="388" height="52" rx="4" fill="#FFF8F7" stroke="#EE0000" stroke-opacity="0.3"/>
+    <text x="354" y="348" font-weight="700">3 · Replace the caller credential</text>
+    <text x="354" y="366" font-size="11" class="body">credential_injection from Secret · caller header stripped</text>
+  </g>
+
+  <g font-size="11" class="muted">
+    <text x="340" y="402">admin listener 127.0.0.1:9901 · probes only</text>
+    <text x="340" y="420">default-deny NetworkPolicy · DNS on 53 and 5353</text>
+    <text x="340" y="438">edge-TLS Route only on the mock install</text>
+  </g>
+
+  <!-- Secret -->
+  <line x1="400" y1="456" x2="400" y2="476" stroke="#6A6E73" stroke-dasharray="3 3"/>
+  <rect x="340" y="478" width="240" height="52" rx="4" fill="#F5F5F5" stroke="#C7C7C7"/>
+  <text x="354" y="499" font-size="12" font-weight="700">Secret (created by the chart)</text>
+  <text x="354" y="517" font-size="11" class="body" >api-key → env MODEL_API_KEY</text>
+
+  <!-- Credential boundary -->
+  <line x1="800" y1="120" x2="800" y2="556" stroke="#6A6E73" stroke-dasharray="5 5"/>
+  <text x="800" y="110" font-size="10.5" class="muted" text-anchor="middle" letter-spacing="1.2">CREDENTIAL BOUNDARY</text>
+
+  <!-- Backends -->
+  <line x1="746" y1="252" x2="818" y2="252" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <rect x="826" y="200" width="342" height="104" rx="4" fill="#FFFFFF" stroke="#C7C7C7"/>
+  <text x="842" y="226" font-size="13" font-weight="700">Approved model endpoint</text>
+  <text x="842" y="248" font-size="11.5" class="mono">https://models.example.com/v1</text>
+  <text x="842" y="270" font-size="11" class="body">TLS with SNI · Host header from the chart</text>
+  <text x="842" y="288" font-size="11" class="body">selected with model.endpoint</text>
+
+  <line x1="746" y1="404" x2="818" y2="404" stroke="#4D4D4D" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <rect x="826" y="352" width="342" height="104" rx="4" fill="#FFFFFF" stroke="#C7C7C7"/>
+  <text x="842" y="378" font-size="13" font-weight="700">Bundled mock backend (default)</text>
+  <text x="842" y="400" font-size="11.5" class="mono">model.endpoint is empty</text>
+  <text x="842" y="422" font-size="11" class="body">OpenAI-compatible · same request contract</text>
+  <text x="842" y="440" font-size="11" class="body">no GPU · no model quota</text>
+
+  <g font-size="12" class="body">
+    <text x="32" y="592">Callers never hold the upstream credential: the gateway adds it on the way out, so rotating a key never reaches application code.</text>
+    <text x="32" y="614">A public Route exists only for the mock install. With a real endpoint the gateway stays cluster-internal.</text>
+  </g>
+</svg>

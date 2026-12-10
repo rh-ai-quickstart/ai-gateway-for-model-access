@@ -1,0 +1,55 @@
+{{- if include "agma.usesMock" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "agma.fullname" . }}-mock
+  labels:
+    {{- include "agma.componentLabels" (dict "root" . "component" "mock-backend") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "agma.selector" (dict "root" . "component" "mock-backend") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "agma.componentLabels" (dict "root" . "component" "mock-backend") | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mock-backend
+          image: {{ .Values.mock_backend.image }}
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "/opt/mock/mock_server.py"]
+          env:
+            - name: EXPECTED_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "agma.secretName" . }}
+                  key: api-key
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            {{- toYaml .Values.mock_backend.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: code
+              mountPath: /opt/mock
+              readOnly: true
+      volumes:
+        - name: code
+          configMap:
+            name: {{ include "agma.fullname" . }}-mock
+{{- end }}

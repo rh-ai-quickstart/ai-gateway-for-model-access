@@ -1,0 +1,19 @@
+{{- if and .Values.route.enabled (include "agma.usesMock" .) }}
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: {{ include "agma.fullname" . }}-praxis
+  labels:
+    {{- include "agma.componentLabels" (dict "root" . "component" "gateway") | nindent 4 }}
+  annotations:
+    haproxy.router.openshift.io/timeout: 60s
+spec:
+  to:
+    kind: Service
+    name: {{ include "agma.fullname" . }}-praxis
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+{{- end }}

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "agma.fullname" . }}-praxis
+  labels:
+    {{- include "agma.componentLabels" (dict "root" . "component" "gateway") | nindent 4 }}
+spec:
+  selector:
+    {{- include "agma.selector" (dict "root" . "component" "gateway") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

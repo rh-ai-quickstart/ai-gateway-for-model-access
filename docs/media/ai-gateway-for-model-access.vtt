@@ -1,0 +1,97 @@
+WEBVTT
+
+00:00:00.100 --> 00:00:05.750
+[Music builds]
+
+00:00:10.388 --> 00:00:13.220
+When every application connects directly to a model,
+
+00:00:13.273 --> 00:00:16.100
+endpoint settings and API keys spread across the
+
+00:00:16.155 --> 00:00:20.340
+organization. I'm Kersh. This quickstart gives platform teams
+
+00:00:20.440 --> 00:00:23.620
+one controlled path to approved models and one
+
+00:00:23.687 --> 00:00:26.180
+place to manage the upstream credential.
+
+00:00:28.322 --> 00:00:32.180
+On OpenShift, an application sends an OpenAI-compatible chat
+
+00:00:32.260 --> 00:00:36.740
+request to the Praxis AI Gateway. Praxis admits
+
+00:00:36.802 --> 00:00:39.860
+approved client networks and routes the request to
+
+00:00:39.880 --> 00:00:44.740
+the configured backend. It replaces caller authorization with
+
+00:00:44.780 --> 00:00:48.660
+the upstream credential from an OpenShift Secret. That
+
+00:00:48.713 --> 00:00:51.220
+keeps the key on the gateway side while
+
+00:00:51.275 --> 00:00:53.940
+applications use the same request contract.
+
+00:00:55.387 --> 00:00:58.540
+Start with make deploy. The Helm chart installs
+
+00:00:58.620 --> 00:01:01.820
+Praxis, the learner interface, and a bundled mock
+
+00:01:01.900 --> 00:01:05.420
+backend. The default demo needs no accelerator or
+
+00:01:05.473 --> 00:01:09.580
+model quota. Run make verify deploy to confirm
+
+00:01:09.596 --> 00:01:12.540
+that a request reaches the backend through the gateway.
+
+00:01:14.329 --> 00:01:16.260
+In the learner interface, I'll send a short
+
+00:01:16.317 --> 00:01:19.700
+prompt to the approved model name. The application
+
+00:01:19.767 --> 00:01:23.380
+sends the prompt without an upstream key. Praxis
+
+00:01:23.437 --> 00:01:26.100
+routes it to the bundled mock backend, and
+
+00:01:26.120 --> 00:01:30.260
+the request returns HTTP 200. The evidence
+
+00:01:30.327 --> 00:01:33.380
+panel shows the model, latency, and the trace
+
+00:01:33.438 --> 00:01:37.780
+identifier created for this request. The response confirms
+
+00:01:37.807 --> 00:01:39.220
+it came through the gateway.
+
+00:01:46.390 --> 00:01:49.300
+Use the same pattern for editorial tools, service
+
+00:01:49.380 --> 00:01:52.740
+teams, or plant operations. Point the gateway at
+
+00:01:52.760 --> 00:01:55.780
+the endpoint your platform team approves, and keep
+
+00:01:55.820 --> 00:01:59.780
+the application request contract consistent as the backend changes.
+
+00:02:01.900 --> 00:02:02.850
+Thanks, I’m Kersh.
+
+00:02:02.950 --> 00:02:09.900
+[Closing music]

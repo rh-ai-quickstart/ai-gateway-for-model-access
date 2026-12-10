@@ -2,6 +2,12 @@
 
 Give every application one controlled path to approved models. Deploy Praxis AI Gateway on OpenShift and prove credential isolation from three languages.
 
+## Watch the quickstart
+
+https://github.com/user-attachments/assets/5e764800-ba9a-4603-845c-47caf664046a
+
+[Download the video (MP4)](docs/media/ai-gateway-for-model-access.mp4) · [English captions (WebVTT)](docs/media/ai-gateway-for-model-access.vtt)
+
 ## Table of Contents
 
 - [Overview](#overview)
@@ -42,7 +48,7 @@ The request path is deliberately backend-neutral, so the same contract works whe
 
 ### See it in action
 
-This quickstart ships its own demo rather than a recording. With `model.endpoint` left empty, the chart deploys a bundled OpenAI-compatible mock backend, so the full request path — routing, credential replacement, network policy, and the learner UI — runs on any cluster with no GPU and no model quota. `make deploy` followed by `make verify-deploy` is the demonstration, and the credential-isolation curl in [Validating the deployment](#validating-the-deployment) is the part worth showing to a reviewer.
+The [quickstart video](#watch-the-quickstart) follows a live run of the bundled demo. With `model.endpoint` left empty, the chart deploys a bundled OpenAI-compatible mock backend, so the full request path — routing, credential replacement, network policy, and the learner UI — runs on any cluster with no GPU and no model quota. `make deploy` followed by `make verify-deploy` is the demonstration, and the credential-isolation curl in [Validating the deployment](#validating-the-deployment) is the part worth showing to a reviewer.
 
 The learner UI is the visual tour: it sends a prompt through the gateway exactly as an application would, then displays the status code, latency, model name, and `traceparent` trace ID of that request.
 

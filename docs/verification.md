@@ -96,7 +96,7 @@ So the verified surface is one chart, one contract, and two backends that share 
 | `gaudi-qwen3-14b` | vLLM 0.24.0 (RHAI) behind KServe | one Intel accelerator | `make verify-deploy` SUCCESS |
 | `qwen25-3b-cpu` | vLLM 0.24.0 (RHAI) behind KServe | 32 CPUs, no accelerator | `make verify-deploy` SUCCESS |
 
-**Not exercised: an NVIDIA GPU, an AMD GPU, or a hosted third-party endpoint.** The gateway forwards HTTP to an OpenAI-compatible `/v1` path and has no accelerator-specific code, so none of those takes a different path through this chart — but "no different code path" is an argument, not a measurement, and this record does not claim otherwise.
+**Nothing outside these two rows is claimed.** That cluster carries one accelerator vendor and no hosted endpoint was available, so no other accelerator, serving stack, or external provider was tested. The gateway has no accelerator-specific code — every backend is an HTTP endpoint on `/v1` — but that is a property of the design, not a measurement, and this record does not promote it into one.
 
 ### Defects this run found, and the fixes
 
@@ -122,5 +122,5 @@ Two defects found on a different cluster that day are already fixed in the confi
 
 - **AMD64 only.** Praxis publishes `linux/amd64` images for releases `0.3.0` through `0.6.0`. There is no ARM image.
 - **No public gateway Route with a real endpoint.** The bundled mock's credential has no external value. A Route in front of a real credential needs a downstream authentication and authorization boundary, which this quickstart does not deploy; Praxis upstream assigns client authentication to the deployment.
-- **Two live-model runs are recorded, on one cluster, with one serving stack.** They prove the real-endpoint path against vLLM on an Intel accelerator and on CPU only, both behind KServe on `rhgaudi3s2`. NVIDIA, AMD, and hosted endpoints are untested. The deterministic default path remains the bundled mock, which exercises the same gateway configuration and request contract.
+- **Two live-model runs are recorded, on one cluster, with one serving stack.** They prove the real-endpoint path against vLLM on an Intel accelerator and on CPU only, both behind KServe on `rhgaudi3s2`. No other accelerator vendor was available to test, so the accelerator claim is Intel-only. The deterministic default path remains the bundled mock, which exercises the same gateway configuration and request contract.
 - **Praxis is pre-1.0.** The pin is deliberate; treat upgrades as a reviewed change, not a version bump.

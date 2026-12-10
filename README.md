@@ -117,9 +117,9 @@ The default install requires no OpenShift AI operator. The gateway talks to any 
    | Default (mock backend) | empty | Gateway, bundled mock backend, learner UI |
    | Approved endpoint | `https://models.example.com` | Gateway, learner UI. No mock, no public gateway Route |
 
-4. If you are using an approved endpoint, confirm from a cluster node that the endpoint answers, and that your cluster may egress to it on port 443.
+4. If you are using an approved endpoint, confirm from a cluster node that the endpoint answers, and that your cluster may egress to it on the endpoint's port — 443 unless you set `model.port` or put the port in the URL.
 
-> **Private endpoints:** an endpoint inside `10/8`, `172.16/12`, or `192.168/16` is blocked by default. Set `praxis.allow_private_endpoints=true` to allow it. The mock install sets this for you.
+> **Private endpoints:** an endpoint whose address is inside `10/8`, `172.16/12`, or `192.168/16` — a model server in another namespace, for example — is blocked by default. Deploy with `ALLOW_PRIVATE_ENDPOINTS=true` to allow it. The mock install sets this for you.
 
 ### Installation
 
@@ -261,7 +261,7 @@ The rendered configuration refuses to install an endpoint it cannot represent. R
 - carries a path other than empty, `/v1`, or `/v1/`;
 - embeds credentials, as in `https://user:pass@host`.
 
-`model.port` defaults to 443 for `https` and 80 for `http`. `model.host_header` defaults to the endpoint hostname and is also used as the TLS SNI value.
+`model.port` defaults to 443 for `https` and 80 for `http`. The chart's NetworkPolicy opens egress to that one port and nothing else, so an endpoint on a non-standard port is reachable while every other outbound port stays closed. `model.host_header` defaults to the endpoint hostname and is also used as the TLS SNI value.
 
 The credential is never rendered into the configuration. The chart creates `ai-gateway-model-credentials` with an `api-key` key — preserving an existing key across upgrades, or using the value you supply — and the gateway reads it as `MODEL_API_KEY`. Set `model.existing_secret` to point at a Secret you manage instead.
 

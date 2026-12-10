@@ -34,6 +34,23 @@ app.kubernetes.io/component: {{ .component }}
 {{- end -}}
 
 {{/*
+Upstream TCP port for the approved endpoint: model.port when set, otherwise the
+port carried by model.endpoint, otherwise 443 for https and 80 for http.
+urlParse drops the port, so it is recovered from the authority. A non-numeric
+port makes urlParse fail before this runs, and a bracketed IPv6 host does not
+match, so it falls back to the scheme default.
+*/}}
+{{- define "agma.upstreamPort" -}}
+{{- $parsed := urlParse .Values.model.endpoint -}}
+{{- $tls := eq $parsed.scheme "https" -}}
+{{- $explicitPort := "" -}}
+{{- if regexMatch ":[0-9]+$" $parsed.host -}}
+{{- $explicitPort = regexReplaceAll "^.*:([0-9]+)$" $parsed.host "${1}" -}}
+{{- end -}}
+{{- .Values.model.port | default $explicitPort | default (ternary "443" "80" $tls) | toString -}}
+{{- end -}}
+
+{{/*
 Praxis gateway configuration. Rendered from the backend-neutral contract:
 applications call the gateway, the gateway holds the upstream endpoint and
 credential. The admin listener stays on loopback so probes use exec, not the
@@ -57,14 +74,7 @@ Service.
 {{- end -}}
 {{- $host = $parsed.hostname -}}
 {{- $tls = eq $parsed.scheme "https" -}}
-{{- /* urlParse drops the port, so recover it from the authority. A non-numeric
-port never reaches here: urlParse errors first. Bracketed IPv6 hosts do not
-match, and fall back to the scheme default. */ -}}
-{{- $explicitPort := "" -}}
-{{- if regexMatch ":[0-9]+$" $parsed.host -}}
-{{- $explicitPort = regexReplaceAll "^.*:([0-9]+)$" $parsed.host "${1}" -}}
-{{- end -}}
-{{- $port = .Values.model.port | default $explicitPort | default (ternary "443" "80" $tls) | toString -}}
+{{- $port = include "agma.upstreamPort" . -}}
 {{- end -}}
 admin:
   address: "127.0.0.1:9901"

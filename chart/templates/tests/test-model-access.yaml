@@ -3,7 +3,7 @@ kind: Pod
 metadata:
   name: {{ include "agma.fullname" . }}-test-model-access
   labels:
-    {{- include "agma.labels" . | nindent 4 }}
+    {{- include "agma.componentLabels" (dict "root" . "component" "test") | nindent 4 }}
   annotations:
     helm.sh/hook: test
     helm.sh/hook-delete-policy: before-hook-creation

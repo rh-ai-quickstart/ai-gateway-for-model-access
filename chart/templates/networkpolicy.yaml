@@ -44,13 +44,13 @@ spec:
         - protocol: TCP
           port: 8000
 {{- else }}
-    - to:
-        - namespaceSelector: {}
-      ports:
+    # The approved endpoint is named, so its address is unknown at render
+    # time and may be outside the cluster. Restricting egress to the single
+    # configured port keeps every other port closed; the DNS rules below add
+    # name resolution.
+    - ports:
         - protocol: TCP
-          port: 443
-        - protocol: TCP
-          port: 80
+          port: {{ include "agma.upstreamPort" . }}
 {{- end }}
     - to:
         - namespaceSelector: {}
@@ -138,3 +138,42 @@ spec:
         - protocol: TCP
           port: 5353
 {{- end }}
+
+---
+# The Helm test pod carries the release's part-of label, so the default-deny
+# policy applies to it too. Allow only name resolution and the gateway.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "agma.fullname" . }}-test-traffic
+  labels:
+    {{- include "agma.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "agma.selector" (dict "root" . "component" "test") | nindent 6 }}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "agma.selector" (dict "root" . "component" "gateway") | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: 8080
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-dns
+      ports:
+        - protocol: UDP
+          port: 5353
+        - protocol: TCP
+          port: 5353

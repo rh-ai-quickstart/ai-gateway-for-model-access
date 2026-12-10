@@ -15,6 +15,8 @@ deploy: project ## Install or upgrade the quickstart
 	  $(if $(MODEL_ENDPOINT),--set model.endpoint=$(MODEL_ENDPOINT)) \
 	  $(if $(MODEL_API_KEY),--set model.api_key=$(MODEL_API_KEY)) \
 	  $(if $(MODEL_NAME),--set model.name=$(MODEL_NAME)) \
+	  $(if $(MODEL_PORT),--set model.port=$(MODEL_PORT)) \
+	  $(if $(ALLOW_PRIVATE_ENDPOINTS),--set praxis.allow_private_endpoints=$(ALLOW_PRIVATE_ENDPOINTS)) \
 	  --wait
 
 verify-deploy: ## Prove an application reaches the model through the gateway

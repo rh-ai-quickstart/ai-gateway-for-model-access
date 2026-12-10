@@ -37,13 +37,17 @@ Every deployment assertion runs against the chart's rendered output, not a check
 
 The `configuration` job in `.github/workflows/ci.yaml` renders the gateway ConfigMap from the chart, extracts `praxis-ai.yaml`, and runs the pinned Praxis image with `--validate --config`.
 
-**Not yet run from this checkout.** The environment used to author these changes has no container runtime. This job is the first thing to watch on the first CI run.
+**Passed in CI** on 2026-12-10 (run `48624292931`, job `configuration`, 14s): the pinned image accepted the chart's rendered configuration unchanged. The environment used to author these changes has no container runtime, so this was the first execution of the check.
 
 ## Container-level credential replacement
 
 `tests/runtime/amd64-e2e.sh` builds the mock backend from `chart/files/mock_server.py`, renders the gateway configuration from the chart, starts both containers on a private network, and sends a chat completion carrying `Authorization: Bearer caller-supplied-wrong-secret`. It then asserts a `200` with the expected response body, and asserts that the gateway's own credential never appears in the gateway logs.
 
-**Not yet run from this checkout**, for the same reason. The `credential-isolation` CI job runs it on `ubuntu-24.04` AMD64.
+**Passed in CI** on 2026-12-10 (run `48624292931`, job `credential-isolation`, 35s) on `ubuntu-24.04` AMD64. The job built the mock backend from the UBI 9 image, started both containers on a private network, sent the deliberately wrong credential, and reported:
+
+```text
+AMD64 E2E: Praxis replaced caller authorization and routed successfully
+```
 
 ## On OpenShift
 

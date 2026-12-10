@@ -49,7 +49,7 @@ The `configuration` job in `.github/workflows/ci.yaml` renders the gateway Confi
 AMD64 E2E: Praxis replaced caller authorization and routed successfully
 ```
 
-## On OpenShift, with a real model endpoint
+## On OpenShift, with real model endpoints
 
 The chart was installed from `make deploy` on `rhgaudi3s2` (`https://api.rhgaudi3s2.fm2aihpcsed.com:6443`, OpenShift 5.0.0, one AMD64 node) on 2026-12-10, pointed at a model served from a different namespace.
 
@@ -60,7 +60,7 @@ make deploy \
   ALLOW_PRIVATE_ENDPOINTS=true
 ```
 
-The backend is vLLM 0.24.0 (RHAI) serving `gaudi-qwen3-14b`. Recorded outcomes:
+The backend is vLLM 0.24.0 (RHAI) serving `gaudi-qwen3-14b` on an Intel Gaudi accelerator: the predictor requests `habana.ai/gaudi: 1`, and the node advertises `habana.ai/gaudi: 8` alongside 288 CPUs. The gateway itself requests only CPU and memory — no accelerator — because it forwards HTTP and never participates in inference. Recorded outcomes:
 
 - The release reached `STATUS: deployed` with the gateway and learner UI Ready; the mock backend and the gateway Route were absent, as designed.
 - `make verify-deploy` passed: `SUCCESS: applications reach gaudi-qwen3-14b through the gateway`, with a real completion in the response body.
@@ -70,6 +70,25 @@ The backend is vLLM 0.24.0 (RHAI) serving `gaudi-qwen3-14b`. Recorded outcomes:
 - `make undeploy` followed by `oc delete project ai-gateway` removed every object the release created.
 
 > That Predictor Service is headless, so kube-proxy does no port translation: the endpoint has to carry the container port (`:8080`), not the Service port (80). A headless endpoint advertised on port 80 refuses the connection.
+
+### The same chart against a CPU-served model
+
+A second release, installed the same way from the same chart, fronted a model with no accelerator at all. This is the other half of the backend-neutral claim: the gateway does not know, and cannot care, what the far side runs on.
+
+```bash
+make deploy PROJECT=ai-gateway-cpu RELEASE=ai-gateway-cpu \
+  MODEL_ENDPOINT=http://qwen25-3b-cpu-predictor.cost-aware-inference-demo.svc.cluster.local:8080 \
+  MODEL_NAME=qwen25-3b-cpu \
+  ALLOW_PRIVATE_ENDPOINTS=true
+```
+
+The backend is vLLM 0.24.0 (RHAI) serving `qwen25-3b-cpu`, whose predictor requests `{"cpu": "32", "memory": "64Gi"}` and no `habana.ai/gaudi` or `nvidia.com/gpu` resource. Recorded outcomes:
+
+- `make verify-deploy` passed: `SUCCESS: applications reach qwen25-3b-cpu through the gateway`, with model `qwen25-3b-cpu` and the answer `Hello` in the response body.
+- The release rendered the same 12 objects as the first, with the same configuration, differing only in the endpoint, the model name, and the generated names.
+- `make undeploy` and `oc delete project ai-gateway-cpu` removed every object the release created.
+
+So the verified surface is one chart, one contract, and two backends that share no hardware: an Intel Gaudi accelerator and a 32-CPU InferenceService on the same cluster. What is *not* verified is a matrix across model servers or a live third-party hosted endpoint.
 
 ### Defects this run found, and the fixes
 
@@ -87,7 +106,7 @@ The Kubernetes manifests this chart replaced were deployed and exercised on Open
 - The learner UI Route returned HTTP 200 over HTTPS; submitting the form returned status 200, model `approved-model`, a trace identifier, and the mock assistant message.
 - Both Routes terminated TLS at the edge and redirected insecure traffic.
 
-The chart itself was installed on a cluster separately, against a real model endpoint, and that run is recorded above.
+The chart itself was installed on a cluster separately, against real model endpoints, and those runs are recorded above.
 
 Two defects found on a different cluster that day are already fixed in the configuration the chart renders: the missing admin listener on `127.0.0.1:9901` (which made every probe fail) and DNS egress that allowed port 53 but not the OpenShift DNS pod port 5353.
 
@@ -95,5 +114,5 @@ Two defects found on a different cluster that day are already fixed in the confi
 
 - **AMD64 only.** Praxis publishes `linux/amd64` images for releases `0.3.0` through `0.6.0`. There is no ARM image.
 - **No public gateway Route with a real endpoint.** The bundled mock's credential has no external value. A Route in front of a real credential needs a downstream authentication and authorization boundary, which this quickstart does not deploy; Praxis upstream assigns client authentication to the deployment.
-- **One live-model run is recorded, on one environment.** It proves the real-endpoint path against vLLM `gaudi-qwen3-14b` on `rhgaudi3s2`. It is not a matrix across model servers; the deterministic default path remains the bundled mock, which exercises the same gateway configuration and request contract.
+- **Two live-model runs are recorded, on one cluster.** They prove the real-endpoint path against vLLM on an Intel Gaudi accelerator (`gaudi-qwen3-14b`) and on CPU only (`qwen25-3b-cpu`), both on `rhgaudi3s2`. That is evidence the gateway is device-agnostic, not a matrix across model servers: both backends are vLLM behind KServe, and no hosted third-party endpoint has been exercised. The deterministic default path remains the bundled mock, which exercises the same gateway configuration and request contract.
 - **Praxis is pre-1.0.** The pin is deliberate; treat upgrades as a reviewed change, not a version bump.

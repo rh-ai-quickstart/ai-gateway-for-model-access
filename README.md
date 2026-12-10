@@ -38,7 +38,7 @@ The business problem is not model quality. It is control. When each application 
 
 A gateway moves that responsibility into one deployment. Applications send an ordinary OpenAI-compatible chat request to a single Service, using the same request shape and model name they would use against the model itself. The gateway accepts only approved client networks, forwards `/v1/` traffic to one configured backend cluster, and replaces whatever credential the caller supplied with the upstream credential it holds in a Secret. Rotating a key becomes one Secret update in one namespace instead of a search across every application that ever copied it. Retiring a model becomes an endpoint change in the gateway, not a code change in each consumer.
 
-The request path is deliberately backend-neutral, so the same contract works whether the approved model is served by Red Hat OpenShift AI on the same cluster or by a hosted endpoint elsewhere. That is also why the default install needs no model at all: leave `model.endpoint` empty and the chart deploys a bundled OpenAI-compatible mock backend, which exercises the identical gateway configuration — routing, credential replacement, network policy — with no GPU, no model quota, and no internet access. You can complete the entire walkthrough in an environment that has never served a model, then point the same release at a real endpoint when one is approved.
+The request path is deliberately backend-neutral, so the same contract works whether the approved model is served by Red Hat OpenShift AI on the same cluster or by a hosted endpoint elsewhere. That is also why the default install needs no model at all: leave `model.endpoint` empty and the chart deploys a bundled OpenAI-compatible mock backend, which exercises the identical gateway configuration — routing, credential replacement, network policy — with no GPU, no model quota, and no internet access. You can complete the entire walkthrough in an environment that has never served a model, then point the same release at a real endpoint when one is approved. The same chart has been verified against both kinds of far side: a model served on an Intel Gaudi accelerator and a model served on CPU only, on the same cluster. The gateway requests no accelerator in either case, because it forwards HTTP and never participates in inference.
 
 ### See it in action
 
@@ -73,7 +73,7 @@ Total for the default install: 225m CPU requested (1,750m of limits) and 416Mi m
 
 **Model (only if you point the gateway at one):**
 
-- CPU, memory, and GPU requirements are those of the endpoint you approve, not of this quickstart. An external hosted endpoint needs none of the three on your cluster.
+- CPU, memory, and accelerator requirements are those of the endpoint you approve, not of this quickstart. An external hosted endpoint needs none of the three on your cluster.
 
 ### Minimum software requirements
 
